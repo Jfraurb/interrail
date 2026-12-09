@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arsenal - Real Madrid · Mi apuesta</title>
+<meta name="claude:search" content="Seguimiento en directo de una apuesta combinada de 12 selecciones para el Arsenal - Real Madrid del 9 de diciembre. Cada selección muestra su contador frente al objetivo y se pone en verde cuando entra, con aviso sonoro y notificación. Parece un boleto de apuestas oscuro con una línea de tiempo, marcador y barra de progreso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: matchday tension, a betting slip that lights up as it comes in
+   IDEA: the bet slip itself — the vertical timeline of selections from the screenshot
+   PICTURE: the slip, each dot filling green when a selection lands, with a progress meter
+   COLOUR and TYPE: slip charcoal, bookmaker green accent, Arsenal red, Madrid white; Barlow Condensed italic + Barlow
+   LAYOUT: scoreboard band, then the slip in one column (max 640px), controls inline per row */
+:root{color-scheme:light dark;--bg:light-dark(#eef0ef,#1d2120);--slip:light-dark(#ffffff,#2a2f2d);--ink:light-dark(#111614,#f2f4f3);--mute:light-dark(#5d6763,#a8b0ad);--line:light-dark(#d5dad8,#3d4441);--g:#14c97a;--gd:light-dark(#0b8f55,#14c97a);--r:#e0322f;--y:#ffc233}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:16px max(3vw,12px) 48px}
+.board{background:#0f1311;color:#fff;border-radius:14px;padding:18px 18px 16px;position:relative;overflow:hidden}
+.board::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#b3121299 0 34%,transparent 34% 66%,#ffffff22 66%);pointer-events:none}
+.teams{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.tm{font:800 italic clamp(22px,6vw,32px)/1 "Barlow Condensed",sans-serif;text-transform:none}
+.tm.a{text-align:right}
+.sc{font:800 italic clamp(38px,11vw,56px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meta{position:relative;display:flex;justify-content:center;gap:10px;margin-top:8px;font-size:14px;color:#cfd6d3;flex-wrap:wrap}
+.pill{background:#ffffff1f;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.pill.live{background:var(--r);color:#fff;font-weight:700}
+.slip{background:var(--slip);border-radius:14px;margin-top:14px;padding:16px 16px 8px;box-shadow:0 1px 0 var(--line)}
+.hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.hd h1{margin:0;font:800 italic 26px/1.05 "Barlow Condensed",sans-serif}
+.hd h1 span{color:var(--gd)}
+.hd b{font-size:20px}
+.prog{margin:12px 0 4px;display:flex;align-items:center;gap:12px}
+.meter{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--g);transition:width .6s}
+.cnt{font-weight:700;white-space:nowrap}
+.win{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:6px}
+.win strong{color:var(--ink);font-size:18px}
+ol{list-style:none;margin:8px 0 0;padding:0}
+li{position:relative;padding:10px 0 12px 30px}
+li::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--line)}
+li:first-child::before{top:18px}li:last-child::before{bottom:calc(100% - 18px)}
+.dot{position:absolute;left:0;top:12px;width:16px;height:16px;border-radius:50%;border:2px solid var(--mute);background:var(--slip);display:grid;place-items:center}
+li.ok .dot{background:var(--g);border-color:var(--g)}
+li.ok .dot::after{content:"";width:6px;height:3px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+li.ko .dot{background:var(--r);border-color:var(--r)}
+li.flash{animation:fl 1.6s ease-out}
+@keyframes fl{0%{background:#14c97a55}100%{background:transparent}}
+.row{display:flex;gap:10px;align-items:flex-start}
+.tx{flex:1}
+.t1{font-weight:600;font-size:17px;line-height:1.25}
+.t2{color:var(--mute);font-size:14px}
+li.ko .t1{text-decoration:line-through;text-decoration-color:var(--r)}
+.val{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;font-size:17px;padding-top:1px}
+li.ok .val{color:var(--gd)}li.ko .val{color:var(--r)}
+.bar{height:4px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--y)}li.ok .bar i{background:var(--g)}li.ko .bar i{background:var(--r)}
+.st{display:none;gap:6px;margin-top:8px}
+.edit .st{display:flex}
+button{font:inherit;font-weight:600;color:inherit;background:transparent;border:1.5px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+button.pri{background:var(--g);border-color:var(--g);color:#06301d}
+.st button{min-width:44px;padding:0;font-size:20px}
+.st span{align-self:center;color:var(--mute);font-size:14px;margin-left:4px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.per{display:none;gap:6px;flex-wrap:wrap;margin-top:10px}
+.edit .per{display:flex}
+.per button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--g);color:#06301d;font-weight:700;padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px #0006;transition:transform .35s;max-width:92vw;z-index:9}
+.toast.show{transform:translate(-50%,0)}.toast.bad{background:var(--r);color:#fff}
+@media(prefers-reduced-motion:reduce){li.flash{animation:none}.toast,.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="board" aria-label="Marcador">
+    <div class="teams"><div class="tm a">Arsenal</div><div class="sc" id="sc">0 - 0</div><div class="tm">Real Madrid</div></div>
+    <div class="meta"><span class="pill" id="per">Mié 9 dic · 21:00</span><span class="pill" id="upd">Sin datos todavía</span></div>
+  </section>
+
+  <section class="slip">
+    <div class="hd"><h1>CREAR <span>APUESTA</span></h1><b>29.00</b></div>
+    <div class="prog"><div class="meter"><i id="mt" style="width:0"></i></div><span class="cnt" id="cnt">0/12</span></div>
+    <div class="win"><span>Imp: <strong>5,00€</strong></span><span>Ganancias netas <strong>140,00€</strong></span></div>
+    <ol id="legs"></ol>
+    <div class="per" id="pers"></div>
+    <div class="tools">
+      <button class="pri" id="al">Activar avisos</button>
+      <button id="ed">Editar contadores</button>
+    </div>
+    <p class="note" id="note">Los contadores se actualizan desde Claude durante el partido. Pulsa «Activar avisos» para oír un pitido y recibir una notificación cada vez que entre una selección.</p>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const LEGS=[
+ {k:"btts",t:"Ambos equipos anotarán",s:"Ambos equipos anotarán",n:1},
+ {k:"goals",t:"Más de 2 goles",s:"Total de goles",n:3},
+ {k:"c1h",t:"Más de 3 córners en la 1ª mitad",s:"1ª mitad - Córners",n:4,h:1},
+ {k:"cards",t:"Más de 2 tarjetas",s:"Total de tarjetas",n:3},
+ {k:"bell",t:"Jude Bellingham: 2+ faltas recibidas",s:"Jugador - Recibirá falta",n:2},
+ {k:"vini",t:"Vinicius Jr.: 1+ faltas recibidas",s:"Jugador - Recibirá falta",n:1},
+ {k:"court",t:"Thibaut Courtois: 3+ paradas",s:"Paradas del portero",n:3},
+ {k:"gk1",t:"Más de 2.5 saques de puerta en la 1ª mitad para Real Madrid",s:"Equipo visitante - 1ª mitad - Saques de puerta",n:3,h:1},
+ {k:"gk2",t:"Más de 2.5 saques de puerta en la 2ª mitad para Real Madrid",s:"Equipo visitante - 2ª mitad - Saques de puerta",n:3,h:2},
+ {k:"c2h",t:"Más de 1 córners en la 2ª mitad para Real Madrid",s:"Equipo visitante - 2ª mitad - Córners",n:2,h:2},
+ {k:"mbap",t:"Kylian Mbappé: 2+ remates a puerta",s:"Jugador - Remates a puerta",n:2},
+ {k:"gyok",t:"Viktor Gyökeres: 1+ remates a puerta",s:"Jugador - Remates a puerta",n:1}
+];
+const PERS=[["pre","Previa"],["1H","1ª parte"],["HT","Descanso"],["2H","2ª parte"],["FT","Final"]];
+const ORDER={pre:0,"1H":1,HT:2,"2H":3,FT:4};
+const FIELDS=["hg","ag","c1h","cards","bell","vini","court","gk1","gk2","c2h","mbap","gyok"];
+let S={period:"pre",minute:0,hg:0,ag:0,c1h:0,cards:0,bell:0,vini:0,court:0,gk1:0,gk2:0,c2h:0,mbap:0,gyok:0,updated:0};
+let prev=null,ref=null,editing=false,ac=null,alerts=false;
+const $=id=>document.getElementById(id);
+
+function cur(l){
+  if(l.k==="btts")return Math.min(S.hg>0?1:0,S.ag>0?1:0)+(S.hg>0&&S.ag>0?0:0);
+  if(l.k==="goals")return S.hg+S.ag;
+  return S[l.k]||0;
+}
+function status(l){
+  if(l.k==="btts"){if(S.hg>0&&S.ag>0)return"ok";return S.period==="FT"?"ko":"";}
+  const v=cur(l);if(v>=l.n)return"ok";
+  const p=ORDER[S.period]||0;
+  if(l.h===1&&p>=2)return"ko";
+  if(p>=4)return"ko";
+  return"";
+}
+function shown(l){
+  if(l.k==="btts")return(S.hg>0?"✓":"0")+" / "+(S.ag>0?"✓":"0");
+  return cur(l)+"/"+l.n;
+}
+function pct(l){
+  if(l.k==="btts")return((S.hg>0)+(S.ag>0))*50;
+  return Math.min(100,cur(l)/l.n*100);
+}
+function render(){
+  $("sc").textContent=S.hg+" - "+S.ag;
+  const pl=PERS.find(p=>p[0]===S.period);
+  const per=$("per");
+  per.textContent=S.period==="pre"?"Mié 9 dic · 21:00":(pl?pl[1]:"")+(S.minute&&(S.period==="1H"||S.period==="2H")?" · "+S.minute+"'":"");
+  per.classList.toggle("live",S.period==="1H"||S.period==="2H");
+  $("upd").textContent=S.updated?"Actualizado "+new Date(S.updated).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):"Sin datos todavía";
+  let ok=0;
+  $("legs").innerHTML=LEGS.map(l=>{const s=status(l);if(s==="ok")ok++;
+    const step=l.k==="btts"?`<div class="st"><button data-f="hg" data-d="-1" aria-label="Gol Arsenal menos">−</button><button data-f="hg" data-d="1" aria-label="Gol Arsenal más">+</button><span>Arsenal</span><button data-f="ag" data-d="-1" aria-label="Gol Madrid menos">−</button><button data-f="ag" data-d="1" aria-label="Gol Madrid más">+</button><span>Madrid</span></div>`
+      :l.k==="goals"?"":`<div class="st"><button data-f="${l.k}" data-d="-1" aria-label="Restar">−</button><button data-f="${l.k}" data-d="1" aria-label="Sumar">+</button></div>`;
+    return `<li id="l-${l.k}" class="${s}"><span class="dot"></span><div class="row"><div class="tx"><div class="t1">${l.t}</div><div class="t2">${l.s}</div></div><div class="val">${shown(l)}</div></div><div class="bar"><i style="width:${pct(l)}%"></i></div>${step}</li>`}).join("");
+  $("cnt").textContent=ok+"/12";$("mt").style.width=(ok/12*100)+"%";
+  $("pers").innerHTML=PERS.map(p=>`<button data-p="${p[0]}" class="${S.period===p[0]?"on":""}">${p[1]}</button>`).join("");
+  document.body.classList.toggle("edit",editing);
+  return ok;
+}
+function check(){
+  const now={};LEGS.forEach(l=>now[l.k]=status(l));
+  if(prev){
+    const won=LEGS.filter(l=>now[l.k]==="ok"&&prev[l.k]!=="ok");
+    const lost=LEGS.filter(l=>now[l.k]==="ko"&&prev[l.k]!=="ko");
+    const ok=Object.values(now).filter(x=>x==="ok").length;
+    won.forEach(l=>{const el=$("l-"+l.k);if(el){el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}});
+    if(won.length){notify("✅ Entra: "+won.map(l=>l.t).join(" · ")+" ("+ok+"/12)",false);}
+    else if(lost.length){notify("❌ Cae: "+lost.map(l=>l.t).join(" · "),true);}
+    if(ok===12&&won.length)notify("🏆 ¡Apuesta ganada! 140,00€",false);
+  }
+  prev=now;
+}
+let tt=null;
+function notify(msg,bad){
+  const t=$("toast");t.textContent=msg;t.classList.toggle("bad",bad);t.classList.add("show");
+  clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),6000);
+  if(!alerts)return;
+  beep(bad);
+  try{if("Notification"in window&&Notification.permission==="granted")new Notification("Arsenal - Real Madrid",{body:msg});}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(bad?[300]:[120,80,120]);}catch(e){}
+}
+function beep(bad){
+  if(!ac)return;try{
+  const notes=bad?[330,220]:[660,880,1320];
+  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type="triangle";o.connect(g);g.connect(ac.destination);const t0=ac.currentTime+i*.14;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.3,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+.13);o.start(t0);o.stop(t0+.14);});
+  }catch(e){}
+}
+function apply(data){
+  const d=Object.assign({},data);
+  FIELDS.forEach(f=>{d[f]=Math.max(0,Number(d[f])||0)});
+  if(!ORDER.hasOwnProperty(d.period))d.period="pre";
+  d.minute=Number(d.minute)||0;d.updated=Number(d.updated)||0;
+  S=Object.assign(S,d);render();check();
+}
+function save(){
+  S.updated=Date.now();render();check();
+  try{localStorage.setItem("arsrma-bet",JSON.stringify(S))}catch(e){}
+  if(ref){const o={};["period","minute","updated"].concat(FIELDS).forEach(f=>o[f]=S[f]);ref.set(o).catch(()=>notify("No se pudo guardar",true));}
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.f){S[b.dataset.f]=Math.max(0,(S[b.dataset.f]||0)+Number(b.dataset.d));save();}
+  else if(b.dataset.p){S.period=b.dataset.p;save();}
+});
+$("ed").onclick=()=>{editing=!editing;$("ed").textContent=editing?"Listo":"Editar contadores";render();};
+$("al").onclick=async()=>{
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();}catch(e){}
+  try{if("Notification"in window&&Notification.permission==="default")await Notification.requestPermission();}catch(e){}
+  alerts=true;$("al").textContent="Avisos activados";$("al").disabled=true;beep(false);
+};
+try{const s=JSON.parse(localStorage.getItem("arsrma-bet")||"null");if(s)apply(s);}catch(e){}
+render();check();
+let pollT=null;
+async function poll(){
+  try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});if(r.ok){const d=await r.json();if(!editing&&(Number(d.updated)||0)>(S.updated||0))apply(d);}}catch(e){}
+}
+function startPoll(){if(pollT)return;$("note").textContent="Los datos se actualizan solos cada pocos minutos durante el partido. Pulsa «Activar avisos» para oír un pitido y recibir una notificación cada vez que entre una selección.";poll();pollT=setInterval(poll,20000);}
+(async()=>{
+  if(typeof claude==="undefined"||!claude.use){startPoll();return;}
+  try{
+    const db=await claude.use("db");if(!db){$("note").textContent="Modo local: actualiza tú los contadores con «Editar contadores».";return;}
+    ref=db.doc("match/live");
+    const timer=setTimeout(()=>{$("upd").textContent="Esperando datos…"},10000);
+    ref.onSnapshot(snap=>{clearTimeout(timer);if(snap.exists)apply(snap.data());},()=>{clearTimeout(timer);$("upd").textContent="Sin conexión con datos en vivo";});
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
